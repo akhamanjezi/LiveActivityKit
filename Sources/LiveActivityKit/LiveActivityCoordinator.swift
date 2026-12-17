@@ -1,7 +1,8 @@
 #if canImport(ActivityKit) && os(iOS)
-import WidgetKit
+import Foundation
 import ActivityKit
 
+@available(macCatalyst 27.3, *)
 open class LiveActivityCoordinator<Attributes: LiveActivityAttributes>: LiveActivityCoordinating {
     private let client: AnyLiveActivityClient<Attributes>
 

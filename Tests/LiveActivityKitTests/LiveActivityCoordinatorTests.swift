@@ -5,6 +5,7 @@ import Testing
 @testable import LiveActivityKit
 
 struct LiveActivityCoordinatorTests {
+    @available(macCatalyst 27.3, *)
     @Test(arguments: disabledOperationCases)
     func givenActivitiesAreDisabled_whenOperationIsPerformed(
         _ operation: DisabledOperation,
@@ -46,6 +47,7 @@ struct LiveActivityCoordinatorTests {
         }
     }
 
+    @available(macCatalyst 27.3, *)
     @Test(arguments: requestFailureCases)
     func givenRequestThrows_whenStartingActivity(
         _ input: StartScenario,
@@ -67,6 +69,7 @@ struct LiveActivityCoordinatorTests {
         #expect(result == .failure(expected))
     }
 
+    @available(macCatalyst 27.3, *)
     @Test(arguments: requestSuccessCases)
     func givenRequestSucceeds_whenStartingActivity(
         _ input: StartScenario,
@@ -91,6 +94,7 @@ struct LiveActivityCoordinatorTests {
         #expect(environment.recordedRequests == [expectedRequest])
     }
 
+    @available(macCatalyst 27.3, *)
     @Test(arguments: unknownActivityCases)
     func givenUnknownActivityID_whenUpdatingOrStopping(
         _ operation: UnknownActivityOperation,
@@ -123,6 +127,7 @@ struct LiveActivityCoordinatorTests {
         }
     }
 
+    @available(macCatalyst 27.3, *)
     @Test(arguments: updateCases)
     func givenKnownActivityID_whenUpdating(
         _ input: UpdateScenario,
@@ -150,6 +155,7 @@ struct LiveActivityCoordinatorTests {
         #expect(activity.recordedUpdates == [expectedUpdate])
     }
 
+    @available(macCatalyst 27.3, *)
     @Test(arguments: stopWithoutFinalStateCases)
     func givenKnownActivityID_whenStoppingWithoutFinalState(
         _ input: StopScenario,
@@ -177,6 +183,7 @@ struct LiveActivityCoordinatorTests {
         #expect(activity.recordedEnds == [expectedEnd])
     }
 
+    @available(macCatalyst 27.3, *)
     @Test(arguments: stopWithFinalStateCases)
     func givenKnownActivityID_whenStoppingWithFinalState(
         _ input: StopScenario,
@@ -204,6 +211,53 @@ struct LiveActivityCoordinatorTests {
         #expect(activity.recordedEnds == [expectedEnd])
     }
 
+    @available(macCatalyst 27.3, *)
+    @Test
+    func operationsStayWithTheRequestedActivity() async {
+        let first = FakeLiveActivity(id: "first", activityState: .active)
+        let second = FakeLiveActivity(id: "second", activityState: .active)
+        let environment = FakeLiveActivityEnvironment(activities: [first, second])
+        let coordinator = makeCoordinator(using: environment)
+
+        let update = await coordinator.updateActivity(withID: second.id, to: .updated)
+        let stop = await coordinator.stopActivity(withID: first.id, showing: .finished)
+
+        #expect(update == .success(.active))
+        #expect(stop == .success(.ended))
+        #expect(first.recordedUpdates.isEmpty)
+        #expect(first.recordedEnds.map(\.state) == [.finished])
+        #expect(second.recordedUpdates.map(\.state) == [.updated])
+        #expect(second.recordedEnds.isEmpty)
+
+        environment.activities = [second]
+        let lateUpdate = await coordinator.updateActivity(withID: first.id, to: .archived)
+        let lateStop = await coordinator.stopActivity(withID: first.id)
+        #expect(lateUpdate == .failure(.activityNotFound))
+        #expect(lateStop == .failure(.activityNotFound))
+        #expect(second.recordedUpdates.count == 1)
+        #expect(second.recordedEnds.isEmpty)
+    }
+
+    @available(macCatalyst 27.3, *)
+    @Test
+    func disabledActivitiesDoNotReachActivityKit() async {
+        let activity = FakeLiveActivity(id: "running", activityState: .active)
+        let environment = FakeLiveActivityEnvironment(activities: [activity])
+        let coordinator = makeCoordinator(using: environment)
+        environment.areActivitiesEnabled = false
+
+        let start = coordinator.startActivity(with: .default, showing: .started)
+        let update = await coordinator.updateActivity(withID: activity.id, to: .updated)
+        let stop = await coordinator.stopActivity(withID: activity.id)
+        #expect(start == .failure(.notEnabled))
+        #expect(update == .failure(.notEnabled))
+        #expect(stop == .failure(.notEnabled))
+        #expect(environment.recordedRequests.isEmpty)
+        #expect(activity.recordedUpdates.isEmpty)
+        #expect(activity.recordedEnds.isEmpty)
+    }
+
+    @available(macCatalyst 27.3, *)
     @Test(arguments: endAllCases)
     func givenMultipleActivities_whenEndingAll(
         _ input: EndAllScenario,
@@ -229,6 +283,7 @@ struct LiveActivityCoordinatorTests {
     }
 }
 
+@available(macCatalyst 27.3, *)
 private extension LiveActivityCoordinatorTests {
     func makeCoordinator(
         using environment: FakeLiveActivityEnvironment
@@ -245,6 +300,7 @@ fileprivate let disabledOperationCases: [(DisabledOperation, LiveActivityError)]
     (.stop, .notEnabled),
 ]
 
+@available(macCatalyst 27.3, *)
 fileprivate let requestFailureCases: [(StartScenario, FakeRequestError, LiveActivityError)] = [
     (
         StartScenario(
@@ -264,6 +320,7 @@ fileprivate let requestFailureCases: [(StartScenario, FakeRequestError, LiveActi
     ),
 ]
 
+@available(macCatalyst 27.3, *)
 fileprivate let requestSuccessCases: [(StartScenario, Activity<TestAttributes>.ID, RecordedRequest)] = [
     (
         StartScenario(
@@ -291,11 +348,13 @@ fileprivate let requestSuccessCases: [(StartScenario, Activity<TestAttributes>.I
     ),
 ]
 
+@available(macCatalyst 27.3, *)
 fileprivate let unknownActivityCases: [(UnknownActivityOperation, Activity<TestAttributes>.ID, LiveActivityError)] = [
     (.update, "missing-update-activity", .activityNotFound),
     (.stop, "missing-stop-activity", .activityNotFound),
 ]
 
+@available(macCatalyst 27.3, *)
 fileprivate let updateCases: [(UpdateScenario, ActivityState, RecordedUpdate)] = {
     let staleDate = Date(timeIntervalSince1970: 1_731_234_567)
     let alertConfiguration = AlertConfiguration(
@@ -340,6 +399,7 @@ fileprivate let updateCases: [(UpdateScenario, ActivityState, RecordedUpdate)] =
     ]
 }()
 
+@available(macCatalyst 27.3, *)
 fileprivate let stopWithoutFinalStateCases: [(StopScenario, ActivityState, RecordedEnd)] = {
     let dismissalDate = Date(timeIntervalSince1970: 1_800_000_060)
 
@@ -379,6 +439,7 @@ fileprivate let stopWithoutFinalStateCases: [(StopScenario, ActivityState, Recor
     ]
 }()
 
+@available(macCatalyst 27.3, *)
 fileprivate let stopWithFinalStateCases: [(StopScenario, ActivityState, RecordedEnd)] = {
     let firstDismissalDate = Date(timeIntervalSince1970: 1_900_000_060)
     let secondDismissalDate = Date(timeIntervalSince1970: 1_900_000_120)
@@ -421,6 +482,7 @@ fileprivate let stopWithFinalStateCases: [(StopScenario, ActivityState, Recorded
     ]
 }()
 
+@available(macCatalyst 27.3, *)
 fileprivate let endAllCases: [(EndAllScenario, [RecordedEnd])] = {
     let defaultScenario = EndAllScenario(
         activityIDs: ["activity-9", "activity-10", "activity-11"],
@@ -471,11 +533,13 @@ enum FakeRequestError: Error, Sendable {
     case requestWasDenied
 }
 
+@available(macCatalyst 27.3, *)
 struct StartScenario: Sendable {
     let attributes: TestAttributes
     let state: TestAttributes.ContentState
 }
 
+@available(macCatalyst 27.3, *)
 struct UpdateScenario: Sendable {
     let activityID: Activity<TestAttributes>.ID
     let initialActivityState: ActivityState
@@ -485,6 +549,7 @@ struct UpdateScenario: Sendable {
     let alertConfiguration: AlertConfiguration?
 }
 
+@available(macCatalyst 27.3, *)
 struct StopScenario: Sendable {
     let activityID: Activity<TestAttributes>.ID
     let initialActivityState: ActivityState
@@ -494,29 +559,34 @@ struct StopScenario: Sendable {
     let dismissalPolicy: ActivityUIDismissalPolicy
 }
 
+@available(macCatalyst 27.3, *)
 struct EndAllScenario: Sendable {
     let activityIDs: [Activity<TestAttributes>.ID]
     let dismissalPolicy: ActivityUIDismissalPolicy
 }
 
+@available(macCatalyst 27.3, *)
 struct RecordedRequest: Equatable, Sendable {
     let attributes: TestAttributes
     let state: TestAttributes.ContentState
     let staleDate: Date?
 }
 
+@available(macCatalyst 27.3, *)
 struct RecordedUpdate: Equatable, Sendable {
     let state: TestAttributes.ContentState
     let staleDate: Date?
     let alertConfiguration: AlertConfiguration?
 }
 
+@available(macCatalyst 27.3, *)
 struct RecordedEnd: Equatable, Sendable {
     let state: TestAttributes.ContentState?
     let staleDate: Date?
     let dismissalPolicy: ActivityUIDismissalPolicy
 }
 
+@available(macCatalyst 27.3, *)
 struct TestAttributes: LiveActivityAttributes, Equatable {
     struct ContentState: Codable, Equatable, Hashable, Sendable {
         let status: String
@@ -529,6 +599,7 @@ struct TestAttributes: LiveActivityAttributes, Equatable {
     )
 }
 
+@available(macCatalyst 27.3, *)
 extension TestAttributes.ContentState {
     static let started = Self(status: "started")
     static let updated = Self(status: "updated")
@@ -536,6 +607,7 @@ extension TestAttributes.ContentState {
     static let archived = Self(status: "archived")
 }
 
+@available(macCatalyst 27.3, *)
 final class FakeLiveActivity {
     let id: Activity<TestAttributes>.ID
 
@@ -586,6 +658,7 @@ final class FakeLiveActivity {
     }
 }
 
+@available(macCatalyst 27.3, *)
 final class FakeLiveActivityEnvironment {
     var areActivitiesEnabled: Bool
     var activities: [FakeLiveActivity]

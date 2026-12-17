@@ -2,6 +2,7 @@
 import Foundation
 import ActivityKit
 
+@available(macCatalyst 27.3, *)
 public protocol LiveActivityCoordinating {
     associatedtype Attributes: LiveActivityAttributes
     
@@ -31,6 +32,7 @@ public protocol LiveActivityCoordinating {
     ) async
 }
 
+@available(macCatalyst 27.3, *)
 public extension LiveActivityCoordinating {
     func updateActivity(
         withID activityID: Activity<Attributes>.ID,

@@ -1,6 +1,7 @@
 #if canImport(ActivityKit) && os(iOS)
 import ActivityKit
 
+@available(macCatalyst 27.3, *)
 struct AnyLiveActivityHandle<Attributes: LiveActivityAttributes> {
     let id: Activity<Attributes>.ID
 
@@ -58,6 +59,7 @@ struct AnyLiveActivityHandle<Attributes: LiveActivityAttributes> {
     }
 }
 
+@available(macCatalyst 27.3, *)
 struct AnyLiveActivityClient<Attributes: LiveActivityAttributes> {
     private let areActivitiesEnabledProvider: () -> Bool
     private let activitiesProvider: () -> [AnyLiveActivityHandle<Attributes>]
@@ -89,6 +91,7 @@ struct AnyLiveActivityClient<Attributes: LiveActivityAttributes> {
     }
 }
 
+@available(macCatalyst 27.3, *)
 extension AnyLiveActivityClient {
     static var activityKit: Self {
         Self(

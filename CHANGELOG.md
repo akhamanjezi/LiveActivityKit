@@ -2,6 +2,16 @@
 
 All notable changes to this project will be documented in this file.
 
+## [2.1.0] - 2026-12-17
+
+### Added
+- Apps built with Xcode 27.3 or later can start, update and end Live Activities on Mac Catalyst 27.3 and later.
+- Coordinator tests cover authorization changes and overlapping activities, including late updates to a removed activity.
+
+### Compatibility
+- Existing iOS and iPadOS 17 APIs and deployment targets are unchanged.
+- Mac Catalyst apps targeting 17 or later can check availability before using the coordinator.
+
 ## [2.0.0] - 2026-02-08
 
 ### Breaking Changes

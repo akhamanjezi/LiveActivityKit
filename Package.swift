@@ -4,7 +4,7 @@ import PackageDescription
 
 let package = Package(
     name: "LiveActivityKit",
-    platforms: [.iOS(.v17)],
+    platforms: [.iOS(.v17), .macCatalyst(.v17)],
     products: [
         .library(
             name: "LiveActivityKit",
